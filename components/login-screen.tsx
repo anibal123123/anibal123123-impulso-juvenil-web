@@ -62,7 +62,7 @@ export function LoginScreen({ emailEnabled = false }: { emailEnabled?: boolean }
       } else {
         const { error } = await authClient.signIn.email({ email: normalizedEmail, password })
         if (error) throw error
-        router.replace('/panel'); router.refresh()
+        router.replace('/inicio'); router.refresh()
       }
     } catch (err) {
       setError(friendlyError(err as { code?: string; message?: string }))
