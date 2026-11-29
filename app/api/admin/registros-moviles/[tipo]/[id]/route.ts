@@ -1,5 +1,5 @@
 import { getAdminSession } from '@/lib/admin'
-import { deleteMobileRecord, isMobileKind } from '@/lib/mobile-records'
+import { deleteMobileV4Record, isEditableMobileV4Kind, isMobileV4Id } from '@/lib/mobile-v4-records'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,13 +13,13 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ t
     return Response.json({ error: 'Origen no autorizado' }, { status: 403 })
   }
   const { tipo, id } = await params
-  if (!isMobileKind(tipo) || !id || id.length > 128) return Response.json({ error: 'Identificador inválido' }, { status: 400 })
+  if (!isEditableMobileV4Kind(tipo) || !isMobileV4Id(id)) return Response.json({ error: 'Identificador inválido' }, { status: 400 })
   try {
-    const done = await deleteMobileRecord(tipo, id, admin.user.id)
+    const done = await deleteMobileV4Record(tipo, id, admin.user.id)
     if (!done) return Response.json({ error: 'Registro no encontrado' }, { status: 404 })
     return Response.json({ ok: true }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (error) {
-    console.error('[v5] Falló eliminación de registro móvil', error instanceof Error ? error.name : 'error')
+    console.error('[v4] Falló eliminación de registro móvil', error instanceof Error ? error.name : 'error')
     return Response.json({ error: 'No se pudo eliminar el registro' }, { status: 500 })
   }
 }
