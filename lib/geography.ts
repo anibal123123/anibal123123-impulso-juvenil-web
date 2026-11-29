@@ -29,7 +29,7 @@ export function communesFor(plan: AccessPlan | 'admin', territory: string): stri
   return ALL_COMMUNES.includes(territory) ? [territory] : []
 }
 export function accessLabel(plan: AccessPlan | 'admin', territory: string) {
-  return plan === 'admin' ? 'Administración general · Región del Biobío' :
+  return plan === 'admin' ? 'Administración general · Chile (móvil) y Biobío (muestra)' :
     `${plan === 'municipal' ? 'Plan municipal' : plan === 'provincial' ? 'Plan provincial' : 'Plan regional'} · ${territory}`
 }
 /** Referencia determinista a los 33 organismos de muestra; la BD también valida el territorio. */
