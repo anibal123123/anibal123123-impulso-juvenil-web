@@ -5,7 +5,8 @@ import type { MunicipalMetric } from '@/lib/municipal-analytics'
 
 /**
  * Agregación en servidor: el navegador nunca recibe fichas o datos de profesionales.
- * Solo las comunas autorizadas por approvedScope (actualmente Región del Biobío).
+ * El administrador central también puede ver agregados nacionales; los demás roles
+ * solo reciben registros de sus comunas autorizadas por approvedScope.
  */
 const keyFor = (value: string) =>
   value.trim().toLocaleLowerCase('es-CL').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -13,9 +14,9 @@ const keyFor = (value: string) =>
 type AggregateRow = { territory: string; period: string; metric: string; value: number }
 
 /** Recuento de incorporaciones por mes y comuna, sin confundir profesionales con beneficiarios. */
-export async function getMobileV4MunicipalMetrics(allowedTerritories: string[]): Promise<MunicipalMetric[]> {
+export async function getMobileV4MunicipalMetrics(allowedTerritories: string[], includeNationalMobile = false): Promise<MunicipalMetric[]> {
   const allowed = new Set(allowedTerritories.filter(name => ALL_COMMUNES.includes(name)))
-  if (!allowed.size) return []
+  if (!allowed.size && !includeNationalMobile) return []
   const canonical = new Map([...allowed].map(name => [keyFor(name), name]))
   const keys = [...canonical.keys()]
 
@@ -28,15 +29,18 @@ export async function getMobileV4MunicipalMetrics(allowedTerritories: string[]):
     ")",
     "SELECT territorio AS territory, periodo AS period, metrica AS metric, count(*)::int AS value",
     " FROM eventos",
-    " WHERE translate(lower(btrim(territorio)), 'áéíóúüñ', 'aeiouun') = ANY($1::text[])",
+    includeNationalMobile
+      ? " WHERE NULLIF(btrim(territorio), '') IS NOT NULL"
+      : " WHERE translate(lower(btrim(territorio)), 'áéíóúüñ', 'aeiouun') = ANY($1::text[])",
     " GROUP BY territorio, periodo, metrica",
     " ORDER BY periodo, territorio, metrica",
   ].join('\n')
-  const result = await pool.query<AggregateRow>(sql, [keys])
+  const result = await pool.query<AggregateRow>(sql, includeNationalMobile ? [] : [keys])
 
-  // Solo comuna canónica, periodo, métrica y cantidad; nunca PII ni datos jsonb.
+  // Solo comuna, periodo, métrica y cantidad; nunca PII ni datos jsonb.
+  // El alcance nacional se habilita únicamente desde endpoints autenticados como ADMIN.
   return result.rows.flatMap(row => {
-    const territory = canonical.get(keyFor(row.territory))
+    const territory = canonical.get(keyFor(row.territory)) ?? (includeNationalMobile ? row.territory.trim() : undefined)
     if (!territory) return []
     if (!/^\d{4}-\d{2}$/.test(row.period) || !Number.isSafeInteger(row.value) || row.value < 0) return []
     return [{
