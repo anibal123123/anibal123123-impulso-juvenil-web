@@ -4,12 +4,12 @@
 
 Ambos clientes usan la MISMA base Neon a través de la aplicación Next.js publicada en Vercel.
 
-- La app Expo registra profesionales, personas atendidas, ofertas y postulaciones por la API autenticada \`/api/movil/v4/*\`.
-- El ADMIN de la web consulta las tablas operativas \`mobile_v4_*\` mediante Server Components autenticados.
+- La app Expo registra profesionales, personas atendidas, ofertas y postulaciones por la API autenticada `/api/movil/v4/*`.
+- El ADMIN de la web consulta las tablas operativas `mobile_v4_*` mediante Server Components autenticados.
 - El dashboard municipal consulta únicamente agregados por **comuna + mes + métrica**, calculados en SQL; nunca envía nombres, RUT, diagnósticos o correos al navegador.
 - Los permisos institucionales de la web no cambian: municipal ve su comuna, provincial sus comunas, regional toda la Región del Biobío. La validación ocurre en el servidor antes de enviar las filas.
 - Las cuentas de acceso del móvil no pueden iniciar sesión en el portal institucional.
-- No se modifican ni duplican registros en \`movil_usuario\`, \`movil_perfil\`, \`movil_oferta\` ni \`estadistica_municipal\`: siguen disponibles para compatibilidad y datos de muestra.
+- No se modifican ni duplican registros en `movil_usuario`, `movil_perfil`, `movil_oferta` ni `estadistica_municipal`: siguen disponibles para compatibilidad y datos de muestra.
 
 ## Indicadores en la web
 
@@ -33,17 +33,17 @@ Registros móviles de otras regiones o comunas no reconocidas siguen almacenados
 
 ## Gestión ADMIN
 
-Ruta: \`/admin/registros-moviles\`. Requiere \`getAdminSession\` con ADMIN_USER_ID.
+Ruta: `/admin/registros-moviles`. Requiere `getAdminSession` con ADMIN_USER_ID.
 Pestañas: profesionales, personas atendidas, ofertas de trabajo y postulaciones; ordenación, paginación, detalle y actualización cada 15 segundos.
 
-El panel nunca consulta ni expone \`password_hash\`, sesiones ni tokens móviles. El detalle de perfiles puede contener información confidencial y está estrictamente restringido al ADMIN.
+El panel nunca consulta ni expone `password_hash`, sesiones ni tokens móviles. El detalle de perfiles puede contener información confidencial y está estrictamente restringido al ADMIN.
 
-Eliminar un profesional, persona atendida u oferta desde el ADMIN elimina el registro v4 en Neon, registra la acción en \`movil_auditoria\` y aplica las cascadas de la base de datos. Las postulaciones son de consulta: no hay botón de borrado en esta versión de la web.
-La API HMAC heredada \`/api/integracion/movil\` se conserva por compatibilidad, pero **NO** es utilizada por la app móvil v4 y no afecta al listado ADMIN v4.
+Eliminar un profesional, persona atendida u oferta desde el ADMIN elimina el registro v4 en Neon, registra la acción en `movil_auditoria` y aplica las cascadas de la base de datos. Las postulaciones son de consulta: no hay botón de borrado en esta versión de la web.
+La API HMAC heredada `/api/integracion/movil` se conserva por compatibilidad, pero **NO** es utilizada por la app móvil v4 y no afecta al listado ADMIN v4.
 
 ## Pruebas recomendadas tras desplegar
 
-1. Login de ADMIN: abrir \`/admin/registros-moviles\` y comprobar que aparecen profesionales móviles existentes; deben estar ausentes \`password_hash\` y tokens.
+1. Login de ADMIN: abrir `/admin/registros-moviles` y comprobar que aparecen profesionales móviles existentes; deben estar ausentes `password_hash` y tokens.
 2. Crear desde el teléfono una persona atendida con **comuna oficial de Biobío**; abrir el dashboard en el rol regional o el municipio correspondiente; en un máximo de 15 segundos comprobar +1 en **Personas incorporadas** y en **Personas atendidas nuevas (app v4)**.
 3. Abrir el dashboard municipal de otra comuna: el nuevo perfil NO debe contarse allí.
 4. Crear una oferta y una postulación; comprobar los respectivos contadores v4.
@@ -54,4 +54,4 @@ La API HMAC heredada \`/api/integracion/movil\` se conserva por compatibilidad, 
 
 ## Activación
 
-No requiere migración SQL nueva ni variables de entorno nuevas: utiliza la configuración \`DATABASE_URL\` ya compartida en Vercel y las tablas \`mobile_v4_*\` previamente creadas. Los archivos modificados pertenecen **solo al repositorio web**. Fusionar esta PR en \`main\` después de que pase los checks y revisar el despliegue de producción. No es necesario actualizar la app Expo.
+No requiere migración SQL nueva ni variables de entorno nuevas: utiliza la configuración `DATABASE_URL` ya compartida en Vercel y las tablas `mobile_v4_*` previamente creadas. Los archivos modificados pertenecen **solo al repositorio web**. Fusionar esta PR en `main` después de que pase los checks y revisar el despliegue de producción. No es necesario actualizar la app Expo.
