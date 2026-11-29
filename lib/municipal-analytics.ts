@@ -9,7 +9,7 @@ export type MunicipalMetric = {
   dimension: string
   category: string
   value: number
-  source: 'sintetico' | 'importado'
+  source: 'sintetico' | 'importado' | 'movil_v4'
 }
 
 const showPeriod=(period:string)=>{
