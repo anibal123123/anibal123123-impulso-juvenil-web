@@ -56,10 +56,21 @@ export async function register(body:Record<string,unknown>){
  const vals=[email,await encodePassword(p),nombre,str(body,'telefono',40),
   required(body,'profesion',100),str(body,'numeroRegistroProfesional',100),str(body,'institucion',160),
   required(body,'comuna',120),required(body,'provincia',120),required(body,'region',120)]
+ const client=await pool.connect()
  try{
-  const row=await pool.query('INSERT INTO mobile_v4_professionals(email,password_hash,nombre,telefono,profesion,numero_registro_profesional,institucion,comuna,provincia,region,terms_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *',[...vals,'mobile-v4-demo-2026-11'])
-  return {user:user(row.rows[0]),...await newSession(String(row.rows[0].id))}
- }catch(e){if((e as {code?:string}).code==='23505')throw new MobileError(409,'Este correo ya está registrado.');throw e}
+  await client.query('BEGIN')
+  const row=await client.query('INSERT INTO mobile_v4_professionals(email,password_hash,nombre,telefono,profesion,numero_registro_profesional,institucion,comuna,provincia,region,terms_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *',[...vals,'mobile-v4-demo-2026-11'])
+  const id=String(row.rows[0].id)
+  const token=randomBytes(32).toString('base64url')
+  const expiresAt=new Date(Date.now()+14*86400000).toISOString()
+  await client.query('INSERT INTO mobile_v4_sessions(token_hash,professional_id,expires_at) VALUES($1,$2,$3)',[hash(token),id,expiresAt])
+  await client.query('COMMIT')
+  return {user:user(row.rows[0]),token,expiresAt}
+ }catch(e){
+  await client.query('ROLLBACK').catch(()=>{})
+  if((e as {code?:string}).code==='23505')throw new MobileError(409,'Este correo ya está registrado.')
+  throw e
+ }finally{client.release()}
 }
 async function failure(email:string){
  const digest=hash(email)
