@@ -29,7 +29,7 @@ const choices = [
   {
     href: '/admin/registros-moviles',
     title: 'Registros de la app móvil',
-    description: 'Consultar profesionales, personas acompañadas y ofertas de trabajo.',
+    description: 'Consultar profesionales, personas atendidas, ofertas y postulaciones en Neon (móvil v4).',
     icon: Database
   }
 ]
