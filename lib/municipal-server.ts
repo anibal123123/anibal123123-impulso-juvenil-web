@@ -6,7 +6,7 @@ import type { MunicipalMetric } from '@/lib/municipal-analytics'
 import { getMobileV4MunicipalMetrics } from '@/lib/mobile-v4-analytics'
 import { demoOrganismId, ALL_COMMUNES } from '@/lib/geography'
 
-export async function getMunicipalMetrics(allowedTerritories: string[]): Promise<MunicipalMetric[]> {
+export async function getMunicipalMetrics(allowedTerritories: string[], includeNationalMobile = false): Promise<MunicipalMetric[]> {
   if (!allowedTerritories.length) return []
   const [result, mobileV4] = await Promise.all([
     db.select({
@@ -17,7 +17,7 @@ export async function getMunicipalMetrics(allowedTerritories: string[]): Promise
   }).from(estadisticaMunicipal)
     .where(inArray(estadisticaMunicipal.territorio,allowedTerritories))
     .orderBy(asc(estadisticaMunicipal.periodo),asc(estadisticaMunicipal.territorio)),
-    getMobileV4MunicipalMetrics(allowedTerritories),
+    getMobileV4MunicipalMetrics(allowedTerritories, includeNationalMobile),
   ])
   const historical = result.map(row=>({...row,period:row.period.slice(0,7),source:(row.source==='importado'?'importado':'sintetico') as MunicipalMetric['source']}))
   return [...historical, ...mobileV4]
