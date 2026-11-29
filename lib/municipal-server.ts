@@ -3,19 +3,24 @@ import { asc, inArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { estadisticaMunicipal } from '@/lib/db/schema'
 import type { MunicipalMetric } from '@/lib/municipal-analytics'
+import { getMobileV4MunicipalMetrics } from '@/lib/mobile-v4-analytics'
 import { demoOrganismId, ALL_COMMUNES } from '@/lib/geography'
 
 export async function getMunicipalMetrics(allowedTerritories: string[]): Promise<MunicipalMetric[]> {
   if (!allowedTerritories.length) return []
-  const result = await db.select({
+  const [result, mobileV4] = await Promise.all([
+    db.select({
     period: estadisticaMunicipal.periodo, territory:estadisticaMunicipal.territorio,
     metric:estadisticaMunicipal.metrica, dimension:estadisticaMunicipal.dimension,
     category:estadisticaMunicipal.categoria, value:estadisticaMunicipal.valor,
     source:estadisticaMunicipal.origen,
   }).from(estadisticaMunicipal)
     .where(inArray(estadisticaMunicipal.territorio,allowedTerritories))
-    .orderBy(asc(estadisticaMunicipal.periodo),asc(estadisticaMunicipal.territorio))
-  return result.map(row=>({...row,period:row.period.slice(0,7),source:(row.source==='importado'?'importado':'sintetico') as MunicipalMetric['source']}))
+    .orderBy(asc(estadisticaMunicipal.periodo),asc(estadisticaMunicipal.territorio)),
+    getMobileV4MunicipalMetrics(allowedTerritories),
+  ])
+  const historical = result.map(row=>({...row,period:row.period.slice(0,7),source:(row.source==='importado'?'importado':'sintetico') as MunicipalMetric['source']}))
+  return [...historical, ...mobileV4]
 }
 
 export async function importMunicipalMetrics(rows:MunicipalMetric[]) {

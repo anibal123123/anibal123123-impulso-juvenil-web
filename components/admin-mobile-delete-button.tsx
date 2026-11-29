@@ -1,10 +1,10 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { MobileKind } from '@/lib/mobile-records'
+import type { EditableMobileV4Kind } from '@/lib/mobile-v4-records'
 
 export function AdminMobileDeleteButton({ tipo, id, label, redirectAfterDelete }: {
-  tipo: MobileKind; id: string; label: string; redirectAfterDelete?: string
+  tipo: EditableMobileV4Kind; id: string; label: string; redirectAfterDelete?: string
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
@@ -12,7 +12,7 @@ export function AdminMobileDeleteButton({ tipo, id, label, redirectAfterDelete }
 
   async function onDelete() {
     if (busy) return
-    if (!window.confirm(`¿Eliminar definitivamente "${label}" de la base de datos web? Esta acción no se puede deshacer.`)) return
+    if (!window.confirm(`¿Eliminar definitivamente "${label}" de Neon? ${tipo === 'usuario' ? 'Se eliminarán también sus personas atendidas, ofertas y postulaciones.' : 'Las postulaciones asociadas también se eliminarán.'} Esta acción no se puede deshacer.`)) return
     setBusy(true); setError('')
     try {
       const response = await fetch(`/api/admin/registros-moviles/${tipo}/${encodeURIComponent(id)}`, {
